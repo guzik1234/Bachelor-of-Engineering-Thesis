@@ -50,7 +50,7 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
 
 export const api = {
   register: (email: string, password: string, full_name?: string) =>
-    request<{ id: number; email: string }>("/api/auth/register", {
+    request<{ id: number; email: string; is_verified: boolean }>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify({ email, password, full_name }),
     }),

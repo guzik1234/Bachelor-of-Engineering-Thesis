@@ -10,7 +10,7 @@ interface AuthContextValue {
   token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, fullName?: string) => Promise<void>;
+  register: (email: string, password: string, fullName?: string) => Promise<{ verified: boolean }>;
   logout: () => void;
 }
 
@@ -50,10 +50,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function register(email: string, password: string, fullName?: string) {
-    // Newly registered accounts start unverified, so logging in right away
-    // would just fail with 403 — the caller sends the learner to check their
-    // inbox instead (see app/register/page.tsx).
-    await api.register(email, password, fullName);
+    // Newly registered accounts normally start unverified, so logging in right
+    // away would just fail with 403 — the caller sends the learner to check
+    // their inbox instead (see app/register/page.tsx). Where the backend has
+    // e-mail verification turned off, the account is verified already and we
+    // log straight in.
+    const created = await api.register(email, password, fullName);
+    if (created.is_verified) {
+      await login(email, password);
+      return { verified: true };
+    }
+    return { verified: false };
   }
 
   function logout() {

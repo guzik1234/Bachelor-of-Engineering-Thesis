@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.user import User
@@ -54,6 +55,13 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
         full_name=payload.full_name,
         hashed_password=hash_password(payload.password),
     )
+    if not get_settings().email_verification_required:
+        user.is_verified = True
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return user
+
     token = _issue_verification_token(user)
     db.add(user)
     db.commit()

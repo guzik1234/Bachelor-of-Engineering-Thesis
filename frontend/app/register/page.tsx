@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
 import { Card } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { LogoMark } from "@/components/ui/logo-mark";
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -23,7 +25,11 @@ export default function RegisterPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await register(email, password, fullName || undefined);
+      const { verified } = await register(email, password, fullName || undefined);
+      if (verified) {
+        router.push("/dashboard");
+        return;
+      }
       setRegisteredEmail(email);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Nie udało się utworzyć konta.");

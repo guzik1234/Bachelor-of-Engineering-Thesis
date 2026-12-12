@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,11 +18,26 @@ class Settings(BaseSettings):
 
     frontend_origin: str = "http://localhost:3000"
 
+    # Set to false where outbound SMTP isn't available (e.g. Render's free
+    # tier blocks SMTP ports): new accounts are then verified on registration.
+    email_verification_required: bool = True
+
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 465
     smtp_username: str = ""
     smtp_password: str = ""
     smtp_from_email: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        # Hosting providers (Render, Heroku...) hand out postgres:// or
+        # postgresql:// URLs; SQLAlchemy needs the explicit psycopg2 driver
+        # (and no longer accepts the postgres:// alias at all).
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg2://" + value[len(prefix):]
+        return value
 
 
 @lru_cache
